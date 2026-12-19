@@ -1,0 +1,43 @@
+name: osx-arm64-wizmode
+on: [push]
+
+jobs:
+  build:
+    # Apple Silicon runner
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Reuse cached libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ivan-macos-build/src
+            ivan-macos-build/deps
+          key: ${{ runner.os }}-arm64-${{ hashFiles('ci/osx/build-apple-silicon.sh') }}
+
+      - name: Build IVAN.app
+        env:
+          WIZARD: "ON"
+        run: ci/osx/build-apple-silicon.sh
+
+      # Attention: you perform the release step when you push a tag, neat huh?
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: ncipollo/release-action@v1
+        with:
+          token: ${{ github.token }}
+          allowUpdates: true
+          artifactErrorsFailBuild: true
+          removeArtifacts: false
+          replacesArtifacts: true
+          generateReleaseNotes: false
+          artifacts: ${{ github.workspace }}/ivan-macos-build/dist/*.dmg
+          artifactContentType: raw
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          omitPrereleaseDuringUpdate: true
+          draft: false
+          prerelease: false

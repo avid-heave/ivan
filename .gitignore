@@ -55,3 +55,6 @@ Thumbs.db
 ~$*.doc*
 ~$*.xls*
 ~$*.ppt*
+
+# macOS Apple Silicon build (ci/osx/build-apple-silicon.sh)
+ivan-macos-build/

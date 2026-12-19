@@ -200,7 +200,18 @@ then you need to include zlib1.dll
 
 --------------------------------------
 
-To build standalone application on MacOS:
+To build a native Apple Silicon (M1 and later) application on MacOS:
+
+Needs only the Xcode Command Line Tools (xcode-select --install) and cmake.
+SDL2, SDL2_mixer, libpng and PCRE2 are built from source inside the build
+folder; nothing is installed system-wide.
+
+$ ci/osx/build-apple-silicon.sh
+$ open ivan-macos-build/dist/IVAN.app
+
+Set WIZARD=ON for Wizard Mode, or ARCH="arm64;x86_64" for a universal app.
+
+To build standalone application on MacOS (Intel):
 
 Using Homebrew: https://brew.sh/
 

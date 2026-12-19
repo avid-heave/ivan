@@ -17,6 +17,24 @@ option(USE_HOME_FOR_STATE_DIR "Statedir will be /.ivan/ in current user's homedi
 option(WIZARD "Enable Wizard Mode" OFF)
 option(PORTABLE_BUILD "Keep game and user data in the directory IVAN is launched from" OFF)
 
+if(APPLE)
+  if(CMAKE_OSX_ARCHITECTURES)
+    set(IVAN_MAC_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+  else()
+    set(IVAN_MAC_ARCH "${CMAKE_HOST_SYSTEM_PROCESSOR}")
+  endif()
+  message(STATUS "Building for macOS architecture(s): ${IVAN_MAC_ARCH}")
+
+  # Homebrew lives in /opt/homebrew on Apple Silicon, which CMake does not
+  # search by default (it only knows /usr/local, Homebrew's Intel location).
+  if(IVAN_MAC_ARCH MATCHES "arm64" AND IS_DIRECTORY "/opt/homebrew")
+    list(APPEND CMAKE_PREFIX_PATH "/opt/homebrew")
+  endif()
+
+  # Leave room in the binary to rewrite library paths when bundling IVAN.app.
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-headerpad_max_install_names")
+endif()
+
 if(UNIX)
   add_definitions(-DUNIX)
   if(NOT PORTABLE_BUILD)

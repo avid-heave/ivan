@@ -35,7 +35,9 @@ if(PKG_CONFIG_FOUND)
   pkg_check_modules(PNG libpng)
   set(PNG_LIBRARIES ${PNG_LDFLAGS})
 endif()
-if(NOT PNG_FOUND)
+# Some pkg-config versions report libpng as found but return no flags when
+# zlib.pc is missing (macOS has zlib but no zlib.pc), so check the flags too.
+if(NOT PNG_FOUND OR NOT PNG_LDFLAGS)
   find_package(PNG REQUIRED)
   add_definitions(${PNG_DEFINITIONS})
 endif()
