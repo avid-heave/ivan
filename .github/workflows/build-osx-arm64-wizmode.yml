@@ -23,6 +23,54 @@ jobs:
           WIZARD: "ON"
         run: ci/osx/build-apple-silicon.sh
 
+      - name: Inspect the binary
+        run: |
+          EXE=ivan-macos-build/dist/IVAN.app/Contents/MacOS/ivan
+          uname -m
+          file "$EXE"
+          otool -L "$EXE"
+          codesign -dv "$EXE" 2>&1
+          ls -la ivan-macos-build/dist/IVAN.app/Contents/Frameworks
+
+      # Open the app the way a double-click would, give it time to show its
+      # window, take a screenshot, and fail if the game has already quit or
+      # was killed (e.g. for a bad code signature).
+      - name: Launch test
+        run: |
+          APP="$PWD/ivan-macos-build/dist/IVAN.app"
+          open --stdout "$PWD/launch.log" --stderr "$PWD/launch.log" "$APP"
+          sleep 20
+          screencapture -x screenshot.png || echo "screenshot failed"
+          if pgrep -x ivan >/dev/null; then
+            echo "IVAN is running after 20 s"
+            pkill -x ivan
+          else
+            echo "IVAN is not running"
+            cat launch.log || true
+            log show --last 2m --style compact --predicate 'process == "ivan" OR eventMessage CONTAINS "IVAN"' | tail -50 || true
+            ls -la ~/Library/Logs/DiagnosticReports | tail || true
+            exit 1
+          fi
+
+      - name: Screenshot into log
+        if: always()
+        run: |
+          if [ -f screenshot.png ]; then
+            sips -Z 1200 -s format jpeg -s formatOptions 70 screenshot.png --out small.jpg >/dev/null
+            echo "SCREENSHOT-BEGIN"; base64 -i small.jpg | fold -w 1000; echo "SCREENSHOT-END"
+          fi
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivan-apple-silicon
+          path: |
+            ivan-macos-build/dist/*.dmg
+            screenshot.png
+            launch.log
+          if-no-files-found: warn
+
       # Attention: you perform the release step when you push a tag, neat huh?
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
